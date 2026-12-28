@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antispam</title>
+<style>
+  :root {
+    --bg: #fafaf8; --ink: #111214; --muted: #5e6069; --line: #e5e4e0;
+    --pink: #d60e58; --ok: #0a7d49; --warn: #b26a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111214; --ink: #f2f2f0; --muted: #a8aab2; --line: #2a2c31;
+      --pink: #ff4f8b; --ok: #3ac07f; --warn: #e0a033;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111214; --ink: #f2f2f0; --muted: #a8aab2; --line: #2a2c31;
+    --pink: #ff4f8b; --ok: #3ac07f; --warn: #e0a033;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 3rem 16px 5rem; }
+  h1 { font-size: clamp(1.6rem, 1rem + 2.4vw, 2.4rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 .5rem; }
+  .lead { color: var(--muted); margin: 0 0 2rem; max-width: 60ch; }
+  label { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 1.25rem 0 .4rem; }
+  input, textarea {
+    width: 100%; padding: .7rem .8rem; font: inherit; color: var(--ink);
+    background: transparent; border: 1px solid var(--line); border-radius: 6px;
+  }
+  textarea { min-height: 7rem; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86rem; }
+  input:focus, textarea:focus { outline: 2px solid var(--pink); outline-offset: 1px; border-color: transparent; }
+  button {
+    margin-top: 1.25rem; padding: .7rem 1.3rem; font: inherit; font-weight: 500;
+    color: #fff; background: var(--pink); border: 0; border-radius: 6px; cursor: pointer;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .verdict { margin-top: 2rem; padding-top: 1.25rem; border-top: 2px solid var(--line); }
+  .badge { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .allow { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .review { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .block { background: color-mix(in srgb, var(--pink) 15%, transparent); color: var(--pink); }
+  .score { font-size: clamp(2rem, 1rem + 4vw, 3rem); letter-spacing: -.03em; margin: .6rem 0 0; }
+  ul.reasons { list-style: none; padding: 0; margin: 1rem 0 0; }
+  ul.reasons li { display: flex; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .w { flex: 0 0 2.2rem; font-variant-numeric: tabular-nums; color: var(--pink); font-weight: 600; }
+  .code { color: var(--muted); font-family: ui-monospace, Menlo, monospace; font-size: .82rem; }
+  .examples { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .examples button { margin: 0; padding: .35rem .7rem; font-size: .82rem; font-weight: 400; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .86rem; }
+  a { color: var(--pink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Antispam</h1>
+  <p class="lead">Paste a form submission and see the verdict with the reasons behind it. Nothing is stored: the submission is scored in memory and the answer is all that is kept.</p>
+
+  <label for="key">API key</label>
+  <input id="key" type="password" autocomplete="off" placeholder="one of the keys in ANTISPAM_KEYS">
+
+  <label for="body">Submission, as JSON</label>
+  <textarea id="body" spellcheck="false"></textarea>
+
+  <div class="examples">
+    <button type="button" data-example="honest">An honest enquiry</button>
+    <button type="button" data-example="outreach">Cold outreach</button>
+    <button type="button" data-example="probe">A probe</button>
+  </div>
+
+  <button id="go" type="button">Check</button>
+
+  <div class="verdict" id="out" hidden></div>
+
+  <footer>
+    <a href="https://github.com/cmo-partners-as/studio-integration-antispam">Source and rules</a> ·
+    built by <a href="https://cmopartners.co">CMO Partners</a>
+  </footer>
+</div>
+
+<script>
+  const EXAMPLES = {
+    honest: {
+      name: 'Hanne Lie', company: 'Oslo Turnforening', email: 'hanne@osloturn.no',
+      phone: '+47 900 11 222', page: '/contact', elapsed: 64000,
+      project: 'We keep 600 members in a spreadsheet and need something better.'
+    },
+    outreach: {
+      name: 'Santos Example', company: 'Santos Example', email: 'santos.example@gmail.com',
+      phone: '639231974', page: '',
+      product: 'Hi, Do you take on clients outside your local area? We help businesses find them by email, the same way I am reaching you now. https://outreach4u.org/'
+    },
+    probe: {
+      name: 'Test', company: 'Test Company', email: 'someone4821@aol.com',
+      phone: '+79990000000', page: '', product: 'Test'
+    }
+  };
+
+  const bodyEl = document.getElementById('body');
+  const out = document.getElementById('out');
+  bodyEl.value = JSON.stringify(EXAMPLES.outreach, null, 2);
+
+  document.querySelectorAll('[data-example]').forEach((b) => {
+    b.addEventListener('click', () => {
+      bodyEl.value = JSON.stringify(EXAMPLES[b.dataset.example], null, 2);
+      out.hidden = true;
+    });
+  });
+
+  document.getElementById('go').addEventListener('click', async () => {
+    const btn = document.getElementById('go');
+    let submission;
+    try {
+      submission = JSON.parse(bodyEl.value);
+    } catch (e) {
+      out.hidden = false;
+      out.innerHTML = '<p>That is not valid JSON.</p>';
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const res = await fetch('/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': document.getElementById('key').value },
+        body: JSON.stringify({ submission })
+      });
+      const data = await res.json();
+      out.hidden = false;
+      if (!data.ok) {
+        out.innerHTML = '<p>' + (data.error === 'unauthorized'
+          ? 'That key is not in ANTISPAM_KEYS.' : 'Error: ' + data.error) + '</p>';
+        return;
+      }
+      const reasons = data.reasons.length
+        ? '<ul class="reasons">' + data.reasons.map((r) =>
+            '<li><span class="w">+' + r.weight + '</span><span>' + r.detail
+            + '<br><span class="code">' + r.code + '</span></span></li>').join('') + '</ul>'
+        : '<p>No signal fired.</p>';
+      out.innerHTML = '<span class="badge ' + data.verdict + '">' + data.verdict + '</span>'
+        + '<p class="score">' + data.score + '</p>' + reasons;
+    } catch (e) {
+      out.hidden = false;
+      out.innerHTML = '<p>The service did not answer.</p>';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

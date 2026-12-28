@@ -1,0 +1,13 @@
+{
+  "name": "studio-integration-antispam",
+  "version": "1.0.0",
+  "description": "Spam filter for forms: explainable server-side scoring, no captcha, no third party",
+  "main": "lib/engine.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "repository": "github:cmo-partners-as/studio-integration-antispam"
+}

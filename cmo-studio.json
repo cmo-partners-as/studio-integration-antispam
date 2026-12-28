@@ -1,0 +1,22 @@
+{
+  "name": "Antispam for forms",
+  "description": "A spam filter for contact and sign-up forms. It reads only the fields the visitor filled in, gives a score with the reasons behind it, and asks the visitor for nothing: no puzzle, no checkbox, no third-party script. Use it as a file inside your own Node app, or deploy it here and call it over HTTP from any language. Submissions are never stored.",
+  "runtime": "node",
+  "startup": "npm start",
+  "size": "small",
+  "database": false,
+  "mail": false,
+  "category": "Security",
+  "env": [
+    {
+      "name": "ANTISPAM_KEYS",
+      "description": "Who may call the service: key:owner pairs separated by commas, for example k_live_7f3a:webshop,k_live_9b21:intranet. Invent the keys yourself, any long random string. Without this the service answers 401 to everyone.",
+      "secret": true
+    },
+    {
+      "name": "OWN_HOSTS",
+      "description": "Your own domains, comma separated, for example example.no,www.example.no. A bot that scrapes your page and pastes your own address back into the form is the single clearest signal there is, and the service needs to know your address to see it.",
+      "secret": false
+    }
+  ]
+}

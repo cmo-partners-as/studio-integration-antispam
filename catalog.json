@@ -1,0 +1,10 @@
+{
+  "slug": "antispam",
+  "name": "Antispam for forms",
+  "category": "security",
+  "summary": "Scores a form submission on what it already carries and says why: our own URL pasted into a field, one answer repeated across fields, cold-outreach clauses, a phone that cannot ring, a link pointing away from the sender. Three verdicts, no captcha, nothing stored. Node.js, no dependencies.",
+  "usedIn": ["cmopartners.co"],
+  "language": "Node.js",
+  "needs": ["ANTISPAM_KEYS", "OWN_HOSTS"],
+  "deployable": true
+}
